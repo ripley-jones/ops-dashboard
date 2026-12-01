@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'ops-theme';
+  var DEFAULT_THEME = 'dark';
 
   // ---------- API client ----------
 
@@ -108,6 +110,7 @@
     var api = createApi(fetchImpl);
 
     var els = {
+      themeToggle: document.getElementById('theme-toggle'),
       status: document.getElementById('status-line'),
       form: document.getElementById('range-form'),
       from: document.getElementById('range-from'),
@@ -126,6 +129,7 @@
     };
 
     var state = {
+      theme: DEFAULT_THEME,
       today: null,
       from: null,
       to: null,
@@ -138,6 +142,43 @@
       error: null,
       vendorsError: null
     };
+
+    // ---------- Theme ----------
+
+    function themeStorage() {
+      try {
+        return document.defaultView.localStorage;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function readStoredTheme() {
+      try {
+        var stored = themeStorage().getItem(THEME_KEY);
+        return stored === 'light' || stored === 'dark' ? stored : DEFAULT_THEME;
+      } catch (err) {
+        return DEFAULT_THEME;
+      }
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      els.themeToggle.textContent = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    }
+
+    els.themeToggle.addEventListener('click', function () {
+      var next = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        themeStorage().setItem(THEME_KEY, next);
+      } catch (err) {
+        // Storage unavailable: the choice lasts for this page view only.
+      }
+    });
+
+    applyTheme(readStoredTheme());
 
     function svgEl(name, attrs, text) {
       var el = document.createElementNS(SVG_NS, name);
